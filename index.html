@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Phòng Thí Nghiệm Ảo: Em Sáng Tạo Hệ Thống Lọc Nước Xanh</title>
+  <style>
+    :root {
+      --primary: #0284c7;
+      --primary-dark: #0369a1;
+      --primary-light: #e0f2fe;
+      --accent: #f59e0b;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --radius: 18px;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: linear-gradient(180deg, #bae6fd 0%, #f0f9ff 35%, #ecfeff 100%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    header {
+      background: linear-gradient(135deg, #0369a1, #0284c7, #0d9488);
+      color: white;
+      padding: 18px 16px 24px;
+      text-align: center;
+      border-bottom-left-radius: 28px;
+      border-bottom-right-radius: 28px;
+      box-shadow: 0 8px 20px rgba(2, 132, 199, 0.25);
+    }
+
+    header h1 {
+      margin: 0 0 6px;
+      font-size: clamp(1.25rem, 3vw, 1.9rem);
+    }
+
+    header p {
+      margin: 0;
+      font-size: 0.94rem;
+      opacity: 0.95;
+    }
+
+    .status-strip {
+      max-width: 1120px;
+      margin: 14px auto 0;
+      padding: 0 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .pill {
+      background: white;
+      border: 2px solid #bae6fd;
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--primary-dark);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 14px 16px 40px;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    @media (max-width: 680px) {
+      .tabs {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .tab-btn {
+      background: white;
+      border: 2px solid #bae6fd;
+      border-radius: 14px;
+      padding: 12px 12px;
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: var(--primary);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.04);
+      text-align: center;
+    }
+
+    .tab-btn:hover {
+      transform: translateY(-2px);
+      border-color: var(--primary);
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: white;
+      border-color: var(--primary);
+      box-shadow: 0 6px 14px rgba(2, 132, 199, 0.3);
+    }
+
+    .panel {
+      display: none;
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.06);
+      border: 2px solid #e0f2fe;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .panel.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    h2 {
+      margin-top: 0;
+      color: var(--primary-dark);
+      font-size: 1.28rem;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      margin-top: -6px;
+      margin-bottom: 16px;
+      font-size: 0.95rem;
+      line-height: 1.45;
+    }
+
+    /* Bước 1 - Chọn mẫu nước */
+    .water-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .water-card {
+      background: #f8fafc;
+      border: 2px solid #cbd5e1;
+      border-radius: 16px;
+      padding: 16px 12px;
+      text-align: center;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .water-card:hover {
+      border-color: var(--primary);
+      transform: translateY(-2px);
+    }
+
+    .water-card.selected {
+      background: var(--primary-light);
+      border-color: var(--primary);
+      box-shadow: 0 6px 14px rgba(2, 132, 199, 0.18);
+    }
+
+    .water-card .emoji {
+      font-size: 2.3rem;
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    .tag-type {
+      display: inline-block;
+      margin-top: 6px;
+      font-size: 0.78rem;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+
+    .tag-fresh { background: #dcfce7; color: #166534; }
+    .tag-salt  { background: #fee2e2; color: #991b1b; }
+    .tag-dirty { background: #fef3c7; color: #92400e; }
+
+    .info-box {
+      background: #f0f9ff;
+      border-left: 5px solid var(--primary);
+      padding: 14px 16px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+      font-size: 0.95rem;
+      line-height: 1.55;
+    }
+
+    .spec-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .spec-card {
+      background: #f8fafc;
+      border: 1.5px solid #bae6fd;
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+
+    .spec-card strong {
+      color: var(--primary-dark);
+      display: block;
+      margin-bottom: 4px;
+      font-size: 0.9rem;
+    }
+
+    /* Bước 2 - Xưởng thiết kế & thử nghiệm lọc */
+    .stem-banner {
+      background: linear-gradient(90deg, #e0f2fe, #f0fdf4);
+      border: 2px solid #7dd3fc;
+      border-radius: 14px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .stem-layout {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 820px) {
+      .stem-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .material-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 9px;
+      margin-bottom: 14px;
+    }
+
+    .mat-btn {
+      padding: 10px 12px;
+      border-radius: 13px;
+      border: 2px solid #cbd5e1;
+      background: #f8fafc;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.88rem;
+      text-align: left;
+      transition: 0.2s;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .mat-btn small {
+      font-weight: 500;
+      color: #64748b;
+      font-size: 0.77rem;
+    }
+
+    .mat-btn:hover {
+      border-color: var(--primary);
+      background: var(--primary-light);
+    }
+
+    .mat-btn.distractor {
+      border-style: dashed;
+    }
+
+    .bottle-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: #f8fafc;
+      padding: 16px;
+      border-radius: 18px;
+      border: 2px solid #e2e8f0;
+    }
+
+    .bottle {
+      width: 225px;
+      min-height: 295px;
+      border: 4px solid #38bdf8;
+      border-top: none;
+      border-bottom-left-radius: 36px;
+      border-bottom-right-radius: 36px;
+      background: rgba(255, 255, 255, 0.92);
+      display: flex;
+      flex-direction: column-reverse;
+      overflow: hidden;
+      position: relative;
+      box-shadow: inset 0 0 12px rgba(2, 132, 199, 0.12);
+    }
+
+    .bottle-placeholder {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: #94a3b8;
+      font-size: 0.88rem;
+      padding: 16px;
+      pointer-events: none;
+    }
+
+    .layer {
+      padding: 7px 8px;
+      text-align: center;
+      font-weight: 700;
+      font-size: 0.83rem;
+      color: #fff;
+      border-top: 1px solid rgba(255,255,255,0.45);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      animation: dropIn 0.2s ease;
+    }
+
+    @keyframes dropIn {
+      from { transform: translateY(-10px); opacity: 0.4; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .layer-vai    { background: #64748b; }
+    .layer-bong   { background: #cbd5e1; color: #0f172a; }
+    .layer-than   { background: #1e293b; }
+    .layer-catmin { background: #f59e0b; color: #0f172a; }
+    .layer-cattho { background: #d97706; }
+    .layer-soinho { background: #475569; }
+    .layer-soilon { background: #334155; }
+    .layer-bad    { background: #dc2626; }
+
+    .beaker {
+      margin-top: 10px;
+      width: 195px;
+      height: 84px;
+      border: 3px solid #0284c7;
+      border-top: none;
+      border-radius: 0 0 18px 18px;
+      display: flex;
+      align-items: flex-end;
+      overflow: hidden;
+      background: #fff;
+    }
+
+    .water-result {
+      width: 100%;
+      height: 0%;
+      transition: all 0.7s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 4px;
+      font-weight: 700;
+      font-size: 0.84rem;
+      color: #0f172a;
+    }
+
+    .metrics-box {
+      width: 100%;
+      margin-top: 12px;
+      background: white;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 10px;
+      font-size: 0.85rem;
+    }
+
+    .metric-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 4px 0;
+      border-bottom: 1px dashed #e2e8f0;
+    }
+
+    .metric-row:last-child {
+      border-bottom: none;
+    }
+
+    .btn-action {
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: 10px 15px;
+      border-radius: 12px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-right: 6px;
+      margin-top: 8px;
+      transition: 0.15s;
+    }
+
+    .btn-action:hover { opacity: 0.92; }
+    .btn-action.secondary { background: #64748b; }
+    .btn-action.warn { background: #d97706; }
+    .btn-action.success { background: var(--success); }
+
+    /* Bước 3 - Nhật ký thử nghiệm & Công thức chế tạo thật */
+    .log-table-wrap {
+      overflow-x: auto;
+      margin-top: 12px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    th, td {
+      border: 1.5px solid #cbd5e1;
+      padding: 10px 12px;
+      text-align: left;
+    }
+
+    th {
+      background: #e0f2fe;
+      color: var(--primary-dark);
+    }
+
+    tr:nth-child(even) {
+      background: #f8fafc;
+    }
+
+    .blueprint-box {
+      margin-top: 20px;
+      background: linear-gradient(135deg, #f0fdf4, #e0f2fe);
+      border: 2px solid #22c55e;
+      border-radius: 16px;
+      padding: 18px;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.88rem;
+      padding-bottom: 24px;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>🔬 PHÒNG THÍ NGHIỆM ẢO: EM SÁNG TẠO HỆ THỐNG LỌC NƯỚC XANH</h1>
+    <p>Hưởng ứng Cuộc thi “Cùng em sáng tạo STEM mùa 4” – Chủ đề: Nước và Sự sống (Cấp Tiểu học)</p>
+  </header>
+
+  <div class="status-strip">
+    <div class="pill">🧪 Mẫu nước đang chọn: <span id="badge-water">Nước rửa tay / sinh hoạt nhẹ</span></div>
+    <div class="pill">🧱 Số tầng vật liệu: <span id="badge-layers">0/7 tầng</span></div>
+    <div class="pill">📊 Số lần chạy thử nghiệm: <span id="badge-runs">0 lần</span></div>
+    <div class="pill">✅ Công thức đạt chuẩn: <span id="badge-success">0 công thức</span></div>
+  </div>
+
+  <div class="container">
+    <div class="tabs">
+      <button class="tab-btn active" onclick="openTab('tab1', this)">Bước 1: Chọn & Phân tích mẫu nước</button>
+      <button class="tab-btn" onclick="openTab('tab2', this)">Bước 2: Thiết kế & Thử nghiệm lọc</button>
+      <button class="tab-btn" onclick="openTab('tab3', this)">Bước 3: Nhật ký số liệu & Chế tạo thật</button>
+    </div>
+
+    <!-- BƯỚC 1: CHỌN & PHÂN TÍCH MẪU NƯỚC -->
+    <section id="tab1" class="panel active">
+      <h2>🔍 Bước 1: Chọn loại nước thực tế cần xử lý</h2>
+      <p class="subtitle">
+        Mỗi nguồn nước ở trường học và gia đình có đặc điểm tạp chất khác nhau. Em hãy chọn <strong>01 mẫu nước</strong> dưới đây để quan sát đặc tính và chuyển sang phòng thí nghiệm thiết kế hệ thống lọc phù hợp!
+      </p>
+
+      <div class="water-grid">
+        <div class="water-card selected" onclick="selectWater('ruatay', this)">
+          <span class="emoji">🚰</span>
+          <strong>Nước rửa tay / Nước mưa</strong>
+          <div><span class="tag-type tag-fresh">Ít cặn • Bụi & bọt nhẹ</span></div>
+        </div>
+        <div class="water-card" onclick="selectWater('song', this)">
+          <span class="emoji">🏞️</span>
+          <strong>Nước sông / Nước suối đục</strong>
+          <div><span class="tag-type tag-dirty">Nhiều phù sa • Bùn đất</span></div>
+        </div>
+        <div class="water-card" onclick="selectWater('ao', this)">
+          <span class="emoji">🦆</span>
+          <strong>Nước ao hồ có rêu & mùi</strong>
+          <div><span class="tag-type tag-dirty">Rêu tảo • Có mùi tanh</span></div>
+        </div>
+        <div class="water-card" onclick="selectWater('gieng', this)">
+          <span class="emoji">🪣</span>
+          <strong>Nước giếng nhiễm phèn</strong>
+          <div><span class="tag-type tag-dirty">Màu vàng • Mùi tanh sắt</span></div>
+        </div>
+        <div class="water-card" onclick="selectWater('bien', this)">
+          <span class="emoji">🌊</span>
+          <strong>Nước biển mặn</strong>
+          <div><span class="tag-type tag-salt">Chứa muối hòa tan</span></div>
+        </div>
+      </div>
+
+      <div id="water-detail" class="info-box">
+        <strong>🚰 Mẫu đã chọn: Nước rửa tay / Nước mưa đầu mùa.</strong> Nguồn nước này thường bị lãng phí ở bồn rửa tay sân trường hoặc mái nhà. Chứa bụi mịn, lá khô và một ít xà phòng loãng. Nếu lọc sạch có thể tái sử dụng để <strong>tưới bồn hoa, vườn rau của trường</strong>!
+      </div>
+
+      <div class="spec-grid" id="water-specs">
+        <div class="spec-card">
+          <strong>🔬 Thành phần tạp chất chính</strong>
+          <span id="spec-impurity">Bụi mịn, lá vụn nhỏ, cặn lơ lửng nhẹ</span>
+        </div>
+        <div class="spec-card">
+          <strong>🎯 Mục tiêu sau khi lọc</strong>
+          <span id="spec-goal">Nước trong sạch, hết mùi, dùng tưới cây xanh</span>
+        </div>
+        <div class="spec-card">
+          <strong>💡 Gợi ý vật liệu cốt lõi</strong>
+          <span id="spec-tip">Đủ 7 tầng lọc chuẩn từ thô đến mịn (có Than hoạt tính)</span>
+        </div>
+      </div>
+
+      <button class="btn-action success" onclick="openTab('tab2', document.querySelectorAll('.tab-btn')[1])">➡️ Đưa mẫu nước vào Xưởng thiết kế bình lọc</button>
+    </section>
+
+    <!-- BƯỚC 2: THIẾT KẾ & THỬ NGHIỆM HỆ THỐNG LỌC -->
+    <section id="tab2" class="panel">
+      <h2>🛠️ Bước 2: Thiết kế & Thử nghiệm mô hình bình lọc nước</h2>
+      <p class="subtitle">
+        Hãy bấm chọn các vật liệu tái chế & tự nhiên để xếp <strong>từ dưới đáy bình lên trên miệng bình (tối đa 7 tầng)</strong>, sau đó bấm <strong>Chạy thử nghiệm lọc</strong> để đo tốc độ chảy và độ trong của nước!
+      </p>
+
+      <div class="stem-banner">
+        <div>
+          <strong>🧪 Mẫu nước đang thí nghiệm:</strong> <span id="stem-water-name" style="color:#0369a1; font-weight:700;">Nước rửa tay / Nước mưa</span>
+          <div id="stem-water-hint" style="font-size:0.88rem; color:#475569;">Thử sắp xếp các tầng từ hạt mịn ở dưới đáy lên hạt lớn ở trên cùng rồi kiểm tra kết quả nhé!</div>
+        </div>
+        <button class="btn-action" style="margin:0;" onclick="openTab('tab1', document.querySelectorAll('.tab-btn')[0])">🔄 Chọn loại nước khác</button>
+      </div>
+
+      <div class="stem-layout">
+        <div>
+          <p style="margin-top:0;"><strong>Chọn vật liệu xếp từ đáy bình lên trên:</strong></p>
+          <div class="material-list">
+            <button class="mat-btn" onclick="addLayer('vai')">
+              <span>🧻 Vải màn / Lưới lọc đáy</span>
+              <small>Giữ vật liệu không rơi xuống cốc</small>
+            </button>
+            <button class="mat-btn" onclick="addLayer('bong')">
+              <span>☁️ Bông gòn y tế</span>
+              <small>Giữ cặn siêu mịn ở bước cuối</small>
+            </button>
+            <button class="mat-btn" onclick="addLayer('than')">
+              <span>🖤 Than hoạt tính</span>
+              <small>Khử mùi hôi, hấp thụ màu</small>
+            </button>
+            <button class="mat-btn" onclick="addLayer('catmin')">
+              <span>🟨 Cát mịn sạch</span>
+              <small>Lọc các hạt bùn, phù sa nhỏ</small>
+            </button>
+            <button class="mat-btn" onclick="addLayer('cattho')">
+              <span>🟧 Cát vàng (cát thô)</span>
+              <small>Giữ cặn bẩn kích thước vừa</small>
+            </button>
+            <button class="mat-btn" onclick="addLayer('soinho')">
+              <span>🪨 Sỏi nhỏ</span>
+              <small>Giữ lá mục, sỏi cát lớn</small>
+            </button>
+            <button class="mat-btn" onclick="addLayer('soilon')">
+              <span>⛰️ Sỏi lớn (lớp trên cùng)</span>
+              <small>Chặn rác thô, giảm lực nước đổ</small>
+            </button>
+
+            <!-- Vật liệu thử nghiệm gây nhiễu để học sinh rút kinh nghiệm -->
+            <button class="mat-btn distractor" onclick="addLayer('giay')">
+              <span>📄 Giấy ăn mỏng</span>
+              <small>Vật liệu thử nghiệm</small>
+            </button>
+            <button class="mat-btn distractor" onclick="addLayer('datset')">
+              <span>🟤 Đất sét vườn</span>
+              <small>Vật liệu thử nghiệm</small>
+            </button>
+            <button class="mat-btn distractor" onclick="addLayer('xaphong')">
+              <span>🧼 Bột xà phòng</span>
+              <small>Vật liệu thử nghiệm</small>
+            </button>
+          </div>
+
+          <button class="btn-action success" onclick="runFilter()">💧 Chạy thử nghiệm lọc</button>
+          <button class="btn-action warn" onclick="undoLayer()">↩️ Bỏ tầng trên cùng</button>
+          <button class="btn-action secondary" onclick="resetFilter()">🔄 Xóa làm lại</button>
+          <button class="btn-action" style="background:#0ea5e9;" onclick="showFilterHint()">💡 Gợi ý nguyên lý</button>
+
+          <div id="stem-feedback" class="info-box" style="margin-top:14px; display:none;"></div>
+        </div>
+
+        <div class="bottle-wrap">
+          <div style="font-weight:700; margin-bottom:6px; color:#92400e;">🪣 Mô hình bình lọc (<span id="layer-count">0</span>/7 tầng)</div>
+          <div id="bottle" class="bottle">
+            <div id="bottle-placeholder" class="bottle-placeholder">
+              Bình lọc đang trống.<br/>Hãy bấm chọn vật liệu xếp từ đáy lên trên!
+            </div>
+          </div>
+          <div style="font-size:1.3rem; margin-top:4px;">⬇️</div>
+          <div class="beaker">
+            <div id="water-result" class="water-result">Chưa thử nghiệm</div>
+          </div>
+
+          <!-- Bảng thông số đo lường mô phỏng -->
+          <div class="metrics-box">
+            <div style="font-weight:700; color:#0369a1; margin-bottom:4px;">📏 Chỉ số đo lường mô phỏng (1 lít nước):</div>
+            <div class="metric-row">
+              <span>Độ trong nước sau lọc:</span>
+              <strong id="m-clarity">--</strong>
+            </div>
+            <div class="metric-row">
+              <span>Thời gian lọc dự kiến:</span>
+              <strong id="m-time">--</strong>
+            </div>
+            <div class="metric-row">
+              <span>Khả năng ứng dụng:</span>
+              <strong id="m-use">--</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BƯỚC 3: NHẬT KÝ THỬ NGHIỆM & CÔNG THỨC CHẾ TẠO THẬT -->
+    <section id="tab3" class="panel">
+      <h2>📊 Bước 3: Nhật ký thử nghiệm & Bản vẽ chế tạo bình lọc thật</h2>
+      <p class="subtitle">
+        Mọi lần chạy thử nghiệm ở Bước 2 đều được ghi tự động vào bảng dưới đây. Em hãy dùng số liệu này để <strong>so sánh các lần thử</strong>, cải tiến thiết kế và bắt tay vào làm <strong>bình lọc nước thật từ chai nhựa tái chế</strong>!
+      </p>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <strong>📋 Bảng ghi chép kết quả các lần thử nghiệm ảo:</strong>
+        <button class="btn-action secondary" style="margin:0; padding:6px 12px; font-size:0.84rem;" onclick="clearLogs()">🗑️ Xóa nhật ký</button>
+      </div>
+
+      <div class="log-table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Lần thử</th>
+              <th>Loại nước</th>
+              <th>Cấu trúc tầng lọc (Từ đáy $ightarrow$ miệng bình)</th>
+              <th>Độ trong</th>
+              <th>Thời gian</th>
+              <th>Đánh giá & Cải tiến</th>
+            </tr>
+          </thead>
+          <tbody id="log-tbody">
+            <tr>
+              <td colspan="6" style="text-align:center; color:#64748b;">Chưa có dữ liệu thử nghiệm. Hãy sang <strong>Bước 2</strong> và bấm <strong>Chạy thử nghiệm lọc</strong> nhé!</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="blueprint-box">
+        <h3 style="margin-top:0; color:#15803d;">♻️ Hướng dẫn chuyển từ Phòng thí nghiệm ảo sang Bình lọc thật (Chai nhựa 1,5L - 5L)</h3>
+        <ul style="margin:0; padding-left:20px; line-height:1.65; color:#1e293b;">
+          <li><strong>Vỏ bình tái chế:</strong> Cắt bỏ phần đáy của chai nhựa 1,5L (hoặc bình 5L), dốc ngược phần cổ chai xuống làm phễu lọc.</li>
+          <li><strong>Thứ tự xếp vật liệu chuẩn từ dưới cổ chai lên trên:</strong>
+            <em>(1) Vải màn/khẩu trang y tế sạch $ightarrow$ (2) Bông gòn $ightarrow$ (3) Than hoạt tính đã rửa sạch bụi đen $ightarrow$ (4) Cát mịn $ightarrow$ (5) Cát vàng $ightarrow$ (6) Sỏi nhỏ $ightarrow$ (7) Sỏi lớn.</em>
+          </li>
+          <li><strong>Lưu ý an toàn cho học sinh Tiểu học:</strong> Rửa sạch cát, sỏi, than hoạt tính trước khi cho vào bình. Nước sau lọc đạt độ trong cao dùng để <strong>tưới cây, rửa dụng cụ</strong>; nếu dùng để uống bắt buộc phải <strong>đun sôi để nguội</strong>.</li>
+        </ul>
+      </div>
+    </section>
+  </div>
+
+  <footer>
+    Sản phẩm dự thi “Cùng em sáng tạo STEM mùa 4” – Chủ đề: Nước và Sự sống
+  </footer>
+
+  <script>
+    function openTab(tabId, btn) {
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(tabId).classList.add('active');
+      if (btn) btn.classList.add('active');
+    }
+
+    // ================= BƯỚC 1: DỮ LIỆU CÁC LOẠI NƯỚC =================
+    let selectedWaterKey = 'ruatay';
+    const waterSamples = {
+      ruatay: {
+        name: "Nước rửa tay / Nước mưa",
+        desc: "<strong>🚰 Mẫu đã chọn: Nước rửa tay / Nước mưa đầu mùa.</strong> Nguồn nước này thường bị lãng phí ở bồn rửa tay sân trường hoặc mái nhà. Chứa bụi mịn, lá khô và một ít xà phòng loãng. Nếu lọc sạch có thể tái sử dụng để <strong>tưới bồn hoa, vườn rau của trường</strong>!",
+        impurity: "Bụi mịn, lá vụn nhỏ, cặn lơ lửng nhẹ",
+        goal: "Nước trong sạch, hết mùi, dùng tưới cây xanh",
+        tip: "Xếp đủ 7 tầng lọc chuẩn từ thô đến mịn (có Than hoạt tính để khử mùi nhẹ)",
+        hint: "Mẫu nước ít cặn lớn nhưng cần đủ các tầng lọc mịn + Than hoạt tính để nước trong veo!"
+      },
+      song: {
+        name: "Nước sông / Nước suối đục",
+        desc: "<strong>🏞️ Mẫu đã chọn: Nước sông / Nước suối đục.</strong> Chứa nhiều hạt phù sa, bùn đất, cát nhỏ và lá mục lơ lửng. Cần các tầng sỏi và cát phân cấp từ to đến nhỏ để không bị tắc bình lọc.",
+        impurity: "Nhiều bùn đất, hạt phù sa, lá mục lơ lửng",
+        goal: "Giữ sạch toàn bộ phù sa và cặn bùn, thu được nước trong",
+        tip: "Bắt buộc có Sỏi lớn + Sỏi nhỏ ở trên cùng để chặn bùn thô trước khi qua Cát",
+        hint: "Lưu ý: Nước nhiều phù sa cần lớp Sỏi lớn và Sỏi nhỏ phía trên để tránh làm tắc lớp cát mịn bên dưới!"
+      },
+      ao: {
+        name: "Nước ao hồ có rêu & mùi",
+        desc: "<strong>🦆 Mẫu đã chọn: Nước ao hồ có rêu & mùi.</strong> Có nhiều rêu tảo xanh, cặn hữu cơ và mùi tanh khó chịu. Cần có <strong>Than hoạt tính</strong> để hấp thụ mùi hôi và màu xanh của tảo.",
+        impurity: "Rêu tảo, chất hữu cơ lơ lửng, mùi tanh hôi",
+        goal: "Loại bỏ rêu tảo, khử sạch mùi tanh và màu đục",
+        tip: "Bắt buộc phải có lớp Than hoạt tính dày kết hợp Bông gòn và Cát mịn",
+        hint: "Lưu ý đặc biệt: Nước ao hồ có mùi tanh, nhất định phải có lớp Than hoạt tính trong bình lọc!"
+      },
+      gieng: {
+        name: "Nước giếng nhiễm phèn",
+        desc: "<strong>🪣 Mẫu đã chọn: Nước giếng nhiễm phèn.</strong> Nước ngầm có màu vàng nhạt, váng nhẹ và mùi tanh của sắt. Cần Than hoạt tính và nhiều lớp cát để hấp thụ màu vàng và mùi tanh.",
+        impurity: "Hợp chất sắt gây màu vàng nhạt, mùi tanh kim loại",
+        goal: "Khử màu vàng phèn và giảm mùi tanh rõ rệt",
+        tip: "Bắt buộc có Than hoạt tính + Cát mịn + Bông gòn giữ cặn kết tủa",
+        hint: "Lưu ý đặc biệt: Nước nhiễm phèn cần Than hoạt tính và Cát mịn để khử màu vàng và mùi tanh!"
+      },
+      bien: {
+        name: "Nước biển mặn",
+        desc: "<strong>🌊 Mẫu đã chọn: Nước biển mặn.</strong> Chứa lượng lớn muối khoáng hòa tan siêu nhỏ trong nước. Hãy thử đưa vào bình lọc 7 tầng xem vật liệu cát, sỏi, than có lọc được vị mặn hay không nhé!",
+        impurity: "Muối khoáng hòa tan hoàn toàn trong nước",
+        goal: "Kiểm chứng giới hạn của phương pháp lọc cơ học thông thường",
+        tip: "Thử nghiệm để khám phá sự khác biệt giữa chất không tan và chất hòa tan",
+        hint: "Thử thách khoa học: Hãy xếp bình lọc thật chuẩn và kiểm tra xem nước biển sau lọc có hết mặn không!"
+      }
+    };
+
+    function selectWater(key, el) {
+      selectedWaterKey = key;
+      document.querySelectorAll('.water-card').forEach(c => c.classList.remove('selected'));
+      el.classList.add('selected');
+
+      const w = waterSamples[key];
+      document.getElementById('water-detail').innerHTML = w.desc;
+      document.getElementById('spec-impurity').textContent = w.impurity;
+      document.getElementById('spec-goal').textContent = w.goal;
+      document.getElementById('spec-tip').textContent = w.tip;
+
+      document.getElementById('badge-water').textContent = w.name;
+      document.getElementById('stem-water-name').textContent = w.name;
+      document.getElementById('stem-water-hint').textContent = w.hint;
+      resetFilter();
+    }
+
+    // ================= BƯỚC 2: THIẾT KẾ & THỬ NGHIỆM LỌC =================
+    let layers = [];
+    let runCount = 0;
+    let successCount = 0;
+    let logs = [];
+
+    const layerConfig = {
+      vai:     { short: "Vải xô", label: "Vải màn / Lưới đáy", cls: "layer-vai", bad: false },
+      bong:    { short: "Bông gòn", label: "Bông gòn y tế", cls: "layer-bong", bad: false },
+      than:    { short: "Than hoạt tính", label: "Than hoạt tính", cls: "layer-than", bad: false },
+      catmin:  { short: "Cát mịn", label: "Cát mịn sạch", cls: "layer-catmin", bad: false },
+      cattho:  { short: "Cát vàng", label: "Cát vàng (thô)", cls: "layer-cattho", bad: false },
+      soinho:  { short: "Sỏi nhỏ", label: "Sỏi nhỏ", cls: "layer-soinho", bad: false },
+      soilon:  { short: "Sỏi lớn", label: "Sỏi lớn", cls: "layer-soilon", bad: false },
+      giay:    { short: "Giấy ăn", label: "📄 Giấy ăn (dễ rã)", cls: "layer-bad", bad: true, reason: "Giấy ăn gặp nước bị mủn rã, gây tắc nghẽn và làm bẩn thêm nước!" },
+      datset:  { short: "Đất sét", label: "🟤 Đất sét (bít nước)", cls: "layer-bad", bad: true, reason: "Đất sét bít kín dòng chảy và hòa tan làm nước đục ngầu trở lại!" },
+      xaphong: { short: "Xà phòng", label: "🧼 Bột xà phòng (ô nhiễm)", cls: "layer-bad", bad: true, reason: "Xà phòng hòa tan hóa chất độc hại vào nước!" }
+    };
+
+    function addLayer(key) {
+      if (layers.length >= 7) {
+        showStemFeedback("⚠️ Bình lọc đã đủ <strong>7 tầng tối đa</strong>! Em hãy bấm <strong>Chạy thử nghiệm lọc</strong> hoặc <strong>Bỏ tầng trên cùng</strong> để điều chỉnh.", "#b45309");
+        return;
+      }
+      layers.push(key);
+      renderBottle();
+    }
+
+    function undoLayer() {
+      layers.pop();
+      renderBottle();
+      document.getElementById('stem-feedback').style.display = "none";
+    }
+
+    function resetFilter() {
+      layers = [];
+      renderBottle();
+      const res = document.getElementById('water-result');
+      res.style.height = "0%";
+      res.textContent = "Chưa thử nghiệm";
+      document.getElementById('m-clarity').textContent = "--";
+      document.getElementById('m-time').textContent = "--";
+      document.getElementById('m-use').textContent = "--";
+      document.getElementById('stem-feedback').style.display = "none";
+    }
+
+    function showFilterHint() {
+      showStemFeedback("💡 <strong>Nguyên lý xếp tầng lọc chuẩn:</strong> Dưới đáy bình đặt vật liệu mịn nhất (<em>Vải màn → Bông gòn → Than hoạt tính</em>) để giữ cặn siêu nhỏ và khử mùi; phía trên xếp to dần (<em>Cát mịn → Cát vàng → Sỏi nhỏ → Sỏi lớn</em>) để chặn rác thô và điều tiết tốc độ nước chảy.", "#0284c7");
+    }
+
+    function renderBottle() {
+      const bottle = document.getElementById('bottle');
+      const placeholder = document.getElementById('bottle-placeholder');
+      document.getElementById('layer-count').textContent = layers.length;
+      document.getElementById('badge-layers').textContent = `${layers.length}/7 tầng`;
+      bottle.querySelectorAll('.layer').forEach(el => el.remove());
+
+      if (layers.length === 0) {
+        placeholder.style.display = "flex";
+        return;
+      }
+      placeholder.style.display = "none";
+
+      layers.forEach((key, idx) => {
+        const div = document.createElement('div');
+        div.className = `layer ${layerConfig[key].cls}`;
+        div.innerHTML = `<span>Tầng ${idx + 1}: ${layerConfig[key].label}</span>`;
+        bottle.appendChild(div);
+      });
+    }
+
+    function showStemFeedback(html, borderColor) {
+      const fb = document.getElementById('stem-feedback');
+      fb.style.display = "block";
+      fb.style.borderLeftColor = borderColor;
+      fb.innerHTML = html;
+    }
+
+    function recordLog(clarity, timeStr, statusText) {
+      runCount++;
+      document.getElementById('badge-runs').textContent = `${runCount} lần`;
+      const structure = layers.map(k => layerConfig[k].short).join(" → ");
+      logs.unshift({
+        id: runCount,
+        water: waterSamples[selectedWaterKey].name,
+        structure,
+        clarity,
+        timeStr,
+        statusText
+      });
+      renderLogs();
+    }
+
+    function renderLogs() {
+      const tbody = document.getElementById('log-tbody');
+      if (logs.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#64748b;">Chưa có dữ liệu thử nghiệm. Hãy sang <strong>Bước 2</strong> và bấm <strong>Chạy thử nghiệm lọc</strong> nhé!</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = logs.map(item => `
+        <tr>
+          <td><strong>Lần ${item.id}</strong></td>
+          <td>${item.water}</td>
+          <td>${item.structure}</td>
+          <td><strong>${item.clarity}</strong></td>
+          <td>${item.timeStr}</td>
+          <td>${item.statusText}</td>
+        </tr>
+      `).join('');
+    }
+
+    function clearLogs() {
+      logs = [];
+      runCount = 0;
+      document.getElementById('badge-runs').textContent = "0 lần";
+      renderLogs();
+    }
+
+    function runFilter() {
+      const res = document.getElementById('water-result');
+      const mClarity = document.getElementById('m-clarity');
+      const mTime = document.getElementById('m-time');
+      const mUse = document.getElementById('m-use');
+
+      if (layers.length === 0) {
+        showStemFeedback("❌ Bình lọc đang trống! Em hãy chọn vật liệu xếp từ đáy lên trên trước nhé.", "#dc2626");
+        return;
+      }
+
+      const badFound = layers.find(k => layerConfig[k].bad);
+      if (badFound) {
+        res.style.height = "80%";
+        res.style.background = "#78716c";
+        res.style.color = "white";
+        res.textContent = "🚫 Nước hỏng / Tắc bình!";
+        mClarity.textContent = "10% (Đục/Ô nhiễm)";
+        mTime.textContent = "Tắc nghẽn";
+        mUse.textContent = "Không sử dụng được";
+        showStemFeedback(`<strong>❌ Thất bại do vật liệu không phù hợp:</strong> ${layerConfig[badFound].reason}`, "#dc2626");
+        recordLog("10% (Hỏng)", "Tắc nghẽn", "❌ Loại bỏ vật liệu gây nhiễu");
+        return;
+      }
+
+      if (selectedWaterKey === 'bien') {
+        res.style.height = "82%";
+        res.style.background = "#bae6fd";
+        res.style.color = "#0f172a";
+        res.textContent = "🌊 Trong nhưng MẶN!";
+        mClarity.textContent = "90% (Trong nhưng mặn)";
+        mTime.textContent = "3 phút 10 giây";
+        mUse.textContent = "Không tưới cây/uống được";
+        showStemFeedback("<strong>🔬 Phát hiện khoa học quan trọng!</strong> Bình lọc cơ học giúp nước biển trong hơn nhưng <strong>vẫn giữ nguyên vị mặn</strong> vì phân tử muối hòa tan siêu nhỏ đi qua được cát, sỏi, than. Muốn tách muối khỏi nước biển cần dùng phương pháp <em>chưng cất nhiệt</em> hoặc <em>màng lọc RO</em>!", "#0284c7");
+        recordLog("Trong nhưng mặn", "3p 10s", "🔬 Lọc cát sỏi không tách được muối hòa tan");
+        return;
+      }
+
+      if ((selectedWaterKey === 'ao' || selectedWaterKey === 'gieng') && !layers.includes('than')) {
+        res.style.height = "80%";
+        res.style.background = "#fde68a";
+        res.style.color = "#0f172a";
+        res.textContent = "⚠️ Còn mùi & màu vàng!";
+        mClarity.textContent = "65% (Còn màu/mùi)";
+        mTime.textContent = "2 phút 20 giây";
+        mUse.textContent = "Cần cải tiến thêm Than";
+        showStemFeedback(`<strong>🧐 Chưa đạt chuẩn cho "${waterSamples[selectedWaterKey].name}":</strong> Đã lọc bớt cặn thô nhưng nước vẫn còn màu và mùi tanh vì thiếu lớp <strong>Than hoạt tính</strong>!`, "#d97706");
+        recordLog("65% (Còn mùi)", "2p 20s", "⚠️ Cần bổ sung Than hoạt tính");
+        return;
+      }
+
+      const idealOrder = ['vai', 'bong', 'than', 'catmin', 'cattho', 'soinho', 'soilon'];
+      const isExact7 = JSON.stringify(layers) === JSON.stringify(idealOrder);
+      const uniqueGood = new Set(layers).size;
+
+      res.style.height = "85%";
+      res.style.color = "#0f172a";
+
+      if (isExact7) {
+        res.style.background = "#bae6fd";
+        res.textContent = "💧 Trong veo 98%!";
+        mClarity.textContent = "98% (Trong sạch, hết mùi)";
+        mTime.textContent = "3 phút 15 giây";
+        mUse.textContent = "Tưới cây tốt / Đun sôi để uống";
+        successCount++;
+        document.getElementById('badge-success').textContent = `${successCount} công thức`;
+        showStemFeedback(`<strong>🎉 Thành công xuất sắc! Công thức lọc 7 tầng tối ưu cho "${waterSamples[selectedWaterKey].name}"!</strong><br/>Tốc độ chảy ổn định, giữ sạch từ rác thô đến cặn mịn và khử mùi hiệu quả. Hãy sang <strong>Bước 3</strong> để xem nhật ký số liệu và bắt tay làm mô hình thật!`, "#16a34a");
+        recordLog("98% (Trong veo)", "3p 15s", "✅ Đạt chuẩn chế tạo mô hình thật");
+      } else if (layers.length === 7 && uniqueGood >= 6) {
+        res.style.background = "#e0f2fe";
+        res.textContent = "💦 Nước khá trong (82%)";
+        mClarity.textContent = "82% (Khá trong)";
+        mTime.textContent = "2 phút 05 giây";
+        mUse.textContent = "Tưới cây được, nên xếp lại thứ tự";
+        showStemFeedback("<strong>👍 Bình đủ 7 tầng và nước khá trong!</strong> Tuy nhiên thứ tự một số tầng chưa chuẩn (nên xếp từ mịn ở đáy lên thô ở miệng bình để tăng độ bền và độ trong).", "#0284c7");
+        recordLog("82% (Khá trong)", "2p 05s", "🔄 Cải tiến lại thứ tự tầng lọc");
+      } else {
+        res.style.background = "#d6d3d1";
+        res.textContent = "🌫️ Còn đục (50%)";
+        mClarity.textContent = "50% (Còn cặn mịn)";
+        mTime.textContent = "55 giây (Chảy quá nhanh)";
+        mUse.textContent = "Chưa đạt, cần thêm tầng lọc";
+        showStemFeedback(`<strong>🧐 Bình mới có ${layers.length}/7 tầng lọc:</strong> Nước chảy qua quá nhanh nên chưa giữ lại hết cặn bẩn. Em hãy bổ sung đủ 7 tầng nhé!`, "#d97706");
+        recordLog("50% (Còn đục)", "55 giây", "⚠️ Thiếu tầng lọc, chảy quá nhanh");
+      }
+    }
+  </script>
+</body>
+</html>
